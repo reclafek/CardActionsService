@@ -6,6 +6,7 @@ namespace CardActionsService.Tests;
 
 public class CardServiceGetCardDetailsTests
 {
+    ICardService cardService = new CardService([]);
     [Theory]
     [InlineData("User1", "Card112")]
     [InlineData("user1", "card112")]    
@@ -14,10 +15,10 @@ public class CardServiceGetCardDetailsTests
         string cardNumber)
     {
         // Arrange
-        var service = new CardService();
+        var service = cardService;
 
         // Act
-        var result = await service.GetCardDetails(userId, cardNumber);
+        var result = await service.GetCardDetails(userId, cardNumber, CancellationToken.None);
 
         // Assert
         Assert.NotNull(result);
@@ -31,10 +32,10 @@ public class CardServiceGetCardDetailsTests
     public async Task GetCardDetails_WhenUserDoesNotExist_ReturnsNull()
     {
         // Arrange
-        var service = new CardService();
+        var service = cardService;
 
         // Act
-        var result = await service.GetCardDetails("User99", "Card112");
+        var result = await service.GetCardDetails("User99", "Card112", CancellationToken.None);
 
         // Assert
         Assert.Null(result);
@@ -44,10 +45,10 @@ public class CardServiceGetCardDetailsTests
     public async Task GetCardDetails_WhenCardDoesNotExist_ReturnsNull()
     {
         // Arrange
-        var service = new CardService();
+        var service = cardService;
 
         // Act
-        var result = await service.GetCardDetails("User1", "Card999");
+        var result = await service.GetCardDetails("User1", "Card999", CancellationToken.None);
 
         // Assert
         Assert.Null(result);

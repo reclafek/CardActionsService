@@ -1,0 +1,6 @@
+@Action3Service_HostAddress = http://localhost:5188
+
+GET {{Action3Service_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

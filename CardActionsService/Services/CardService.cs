@@ -3,15 +3,20 @@ using CardActionsService.Rules;
 
 namespace CardActionsService.Services;
 
-public class CardService
+public class CardService : ICardService
 {
-    private readonly Dictionary<string, Dictionary<string, CardDetails>> _userCards = CreateSampleUserCards();    
+    private readonly IEnumerable<ICardActionStrategy> _strategies;
+    private readonly Dictionary<string, Dictionary<string, CardDetails>> _userCards = CreateSampleUserCards();
+    public CardService(IEnumerable<ICardActionStrategy> strategies)
+    {
+        _strategies = strategies;
+    }
 
-    public async Task<CardDetails?> GetCardDetails(string userId, string cardNumber)
+    public async Task<CardDetails?> GetCardDetails(string userId, string cardNumber, CancellationToken cancellationToken)
     {
         // At this point, we would typically make an HTTP call to an external service
         // to fetch the data. For this example we use generated sample data.
-        await Task.Delay(1000);
+        await Task.Delay(1000, cancellationToken);
         if (!_userCards.TryGetValue(userId, out var cards)
         || !cards.TryGetValue(cardNumber, out var cardDetails))
         {
@@ -45,10 +50,41 @@ public class CardService
         }
         return userCards;
     }
-    public CardActions GetCardActions(CardDetails card)
-    {        
+    public async Task<CardActions> GetCardActionsAsync(
+        CardDetails card, 
+        CancellationToken cancellationToken)
+    {
+        //throw new NullReferenceException("Test unexpected exception"); //test 500 inny niż oczekiwany ExternalServiceException
         var actions = new List<string>();
 
+        foreach (var strategy in _strategies)
+        {
+            if (!await strategy.IsServiceAvailableAsync(cancellationToken))
+            {
+                continue;
+            }
+            if (!await strategy.IsActionAvailableAsync(cancellationToken))
+            {
+                continue;
+            }
+            var actionRules = await strategy.GetActionRulesAsync(cancellationToken);
+            if (!actionRules.CardTypes.Contains(card.CardType))
+            {
+                continue;
+            }
+            if (!actionRules.CardStatuses.TryGetValue(card.CardStatus, out var pinRule))
+            {
+                continue;
+            }
+            var availability = card.IsPinSet
+                ? pinRule.WhenPinSet
+                : pinRule.WhenPinNotSet;
+            if (availability == ActionAvailability.Allowed)
+            {
+                actions.Add(strategy.ActionName);
+            }
+        }
+        
         foreach (var (actionName, rule) in CardActionRules.Rules)
         {
             if (!rule.CardTypes.Contains(card.CardType))
@@ -83,11 +119,12 @@ public class CardService
                     $"'{card.CardStatus}' when PIN is {(card.IsPinSet ? "set" : "not set")}.");
             }
             */
-            if (availability == ActionAvailability.Allowed)
-            {
-                actions.Add(actionName);
-            }
-        }
+          
+          if (availability == ActionAvailability.Allowed)
+          {
+              actions.Add(actionName);
+          }
+       }
 
         return new CardActions(actions);
     }

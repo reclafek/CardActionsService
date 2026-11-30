@@ -1,0 +1,6 @@
+@Action1Service_HostAddress = http://localhost:5080
+
+GET {{Action1Service_HostAddress}}/health/
+Accept: application/json
+
+###

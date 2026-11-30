@@ -6,8 +6,9 @@ using CardActionsService.Services;
 namespace CardActionsService.Tests;
 
 public class CardServiceGetCardActionsTests
-{
-
+{    
+    private readonly ICardService cardService = new CardService(
+    Array.Empty<ICardActionStrategy>());
     public static TheoryData<CardDetails, string[]> CardActionTestCases
     {
         get
@@ -55,17 +56,46 @@ public class CardServiceGetCardActionsTests
 
     [Theory]
     [MemberData(nameof(CardActionTestCases))]
-    public void GetCardActions_ReturnsExpectedActions(
+    public async Task GetCardActions_ReturnsExpectedActions(
         CardDetails card,
         string[] expectedActions)
     {
         // Arrange
-        var service = new CardService();
+        var service = cardService;
 
         // Act
-        var result = service.GetCardActions(card);
+        var result = await service.GetCardActionsAsync(card, CancellationToken.None);
 
         // Assert
         Assert.Equal(expectedActions, result.Actions);
+    }
+    [Fact]
+    public async Task GetCardActions_IncludesActionFromStrategy()
+    {
+        // Arrange
+        var rules = new CardActionRule(
+            [CardType.Debit],
+            new Dictionary<CardStatus, PinRule>
+            {
+                [CardStatus.Active] = new PinRule(
+                    ActionAvailability.Allowed,
+                    ActionAvailability.Denied)
+            });
+
+        var strategy = new FakeCardActionStrategy("Action1", rules);
+        var service = new CardService([strategy]);
+
+        var card = new CardDetails(
+            "TestCard",
+            CardType.Debit,
+            CardStatus.Active,
+            true);
+
+        // Act
+        var result = await service.GetCardActionsAsync(
+            card, CancellationToken.None);
+
+        // Assert
+        Assert.Contains("Action1", result.Actions);
     }
 }

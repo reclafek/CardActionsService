@@ -8,14 +8,15 @@ namespace CardActionsService.Tests;
 
 public class CardsControllerTests
 {
+    ICardService cardService = new FakeCardService();
     private readonly CardsController _controller =
-        new(new CardService());
+        new();
 
     [Fact]
     public async Task GetCard_WhenCardExists_ReturnsOk()
     {
         // Act
-        var result = await _controller.GetCard("User1", "Card112");
+        var result = await _controller.GetCard("User1", "Card112", cardService, CancellationToken.None);
 
         // Assert
         var okResult = Assert.IsType<OkObjectResult>(result.Result);
@@ -35,10 +36,10 @@ public class CardsControllerTests
     string cardNumber)
     {
         // Act
-        var result = await _controller.GetCard(userId, cardNumber);
+        var result = await _controller.GetCard(userId, cardNumber, cardService, CancellationToken.None);
 
         // Assert
-        var badRequest = Assert.IsType<BadRequestObjectResult>(result.Result);
+        var badRequest = Assert.IsType<ObjectResult>(result.Result);
 
         Assert.Equal(StatusCodes.Status400BadRequest, badRequest.StatusCode);
     }
@@ -51,10 +52,10 @@ public class CardsControllerTests
     string cardNumber)
     {
         // Act
-        var result = await _controller.GetCard(userId, cardNumber);
+        var result = await _controller.GetCard(userId, cardNumber, cardService, CancellationToken.None);
 
-        // Assert
-        var notFound = Assert.IsType<NotFoundObjectResult>(result.Result);
+        // Assert        
+        var notFound = Assert.IsType<ObjectResult>(result.Result);
 
         Assert.Equal(StatusCodes.Status404NotFound, notFound.StatusCode);
     }

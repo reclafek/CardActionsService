@@ -5,37 +5,40 @@ using Microsoft.AspNetCore.Mvc;
 namespace CardActionsService.Controllers;
 
 [Route("api/[controller]")]
-[ApiController]
-public class CardsController(CardService cardService) : ControllerBase    
+public class CardsController : ControllerBase   //DI - primary constructor 
 {
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+    //deklaracje ProducesResponseType dla dopumentacji API (Swagger/OpenAPI)
+    [ProducesResponseType(typeof(CardActions), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+
     [HttpGet("{userId}/{cardNumber}")]
     public async Task<ActionResult<CardActions>> GetCard(
     string userId,
-    string cardNumber)
+    string cardNumber,
+    [FromServices] ICardService cardService,
+    CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(userId) ||
             string.IsNullOrWhiteSpace(cardNumber))
         {
-            return BadRequest(new
-            {
-                error = "userId and cardNumber cannot be empty or whitespace."
-            });
+            return Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Invalid request",
+                detail: "userId and cardNumber cannot be empty or whitespace.");
         }
-        var card = await cardService.GetCardDetails(userId, cardNumber);
+        var card = await cardService.GetCardDetails(userId, cardNumber, cancellationToken);
 
         if (card is null)
         {
-            return NotFound(new
-            {
-                error = $"Card '{cardNumber}' was not found for user '{userId}'."
-            });
+            return Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                title: "Card not found",
+                detail: $"Card '{cardNumber}' was not found for user '{userId}'.");
         }
 
-        var cardActions = cardService.GetCardActions(card);
+        var cardActions = await cardService.GetCardActionsAsync(card, cancellationToken);
 
         return Ok(cardActions);
     }

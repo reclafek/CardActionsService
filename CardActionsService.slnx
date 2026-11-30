@@ -1,4 +1,7 @@
 <Solution>
+  <Project Path="Action1Service/Action1Service.csproj" Id="26a1584c-2be8-478f-849d-7adf773ee048" />
+  <Project Path="Action2Service/Action2Service.csproj" Id="6bd4edfb-d8e3-4446-9894-ca5bbc096066" />
+  <Project Path="Action3Service/Action3Service.csproj" Id="34c9f85b-c958-445a-827a-3c4b071f99e4" />
   <Project Path="CardActionsService.Tests/CardActionsService.Tests.csproj" Id="1ac17179-1ed7-4871-ab5d-6a570578bab9" />
   <Project Path="CardActionsService/CardActionsService.csproj" />
 </Solution>

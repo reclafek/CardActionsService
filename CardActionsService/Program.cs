@@ -1,4 +1,5 @@
-using CardActionsService.Services;
+using CardActionsService.Exceptions;
+using CardActionsService.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -6,8 +7,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers()
     .ConfigureApiBehaviorOptions(options =>
-        options.SuppressModelStateInvalidFilter = true)
-    .AddJsonOptions(options =>
+    {
+        options.SuppressModelStateInvalidFilter = true;
+        options.DisableImplicitFromServicesParameters = true;
+    })    
+    .AddJsonOptions(options => //endpointy zwrócą stringi z enum zamiast wartości liczbowych, co ułatwia czytelność i zgodność z dokumentacją API
         options.JsonSerializerOptions.Converters.Add(
             new System.Text.Json.Serialization.JsonStringEnumConverter()));
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
@@ -17,10 +21,18 @@ builder.Services.AddSwaggerGen(options =>
     options.SupportNonNullableReferenceTypes();
 });
 
-builder.Services.AddScoped<CardService>();
+//rejestracja poprzez extensions Services serwisów w kontenerze DI, które mają zakres (scoped) i będą tworzone na żądanie dla każdego żądania HTTP.
+builder.Services.AddScopedServices();
+//rejestracja poprzez extensions Services strategii akcji kart w kontenerze DI, które mogą być używane przez serwis CardService do określania dostępnych akcji dla karty.
+builder.Services.AddCardActionStrategies(builder.Configuration);
+
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+//zarejestrowanie usługi IProblemDetailsService, która pozwala middleware generować odpowiedzi w formacie Problem Details dla nieobsłużonych wyjątków.
+builder.Services.AddProblemDetails(); 
 
 var app = builder.Build();
 
+/*komentuję bo używam AddProblemDetails(), który obsługuje wyjątki i zwraca odpowiedź w formacie RFC 7807
 app.UseExceptionHandler(errorApp =>
 {
     errorApp.Run(async context =>
@@ -33,7 +45,9 @@ app.UseExceptionHandler(errorApp =>
             error = "An unexpected server error occurred."
         });
     });
-});
+});*/
+
+app.UseExceptionHandler();//przechwytuje nieobsłużone wyjątki i korzysta z tej usługi do wygenerowania odpowiedzi błędu.
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -44,7 +58,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.UseAuthorization();
+//poniższe niepotrzebne bo nie ma w naszym serwisie użycia [Authorize] ani JWT Bearer Authentication, ale zostawiam na przyszłość jakbyśmy chcieli dodać autoryzację
+//app.UseAuthentication()
+//app.UseAuthorization(); 
 
 app.MapControllers();
 

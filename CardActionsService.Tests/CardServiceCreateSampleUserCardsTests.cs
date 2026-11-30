@@ -5,6 +5,8 @@ namespace CardActionsService.Tests;
 
 public class CardServiceCreateSampleUserCardsTests
 {
+    ICardService cardService = new CardService([]);
+
     [Theory]
     [InlineData("Card11")]
     [InlineData("Card121")]
@@ -12,10 +14,10 @@ public class CardServiceCreateSampleUserCardsTests
         string cardNumber)
     {
         // Arrange
-        var service = new CardService();
+        var service = cardService;
 
         // Act
-        var result = await service.GetCardDetails("User1", cardNumber);
+        var result = await service.GetCardDetails("User1", cardNumber, CancellationToken.None);
 
         // Assert
         Assert.NotNull(result);
@@ -26,7 +28,7 @@ public class CardServiceCreateSampleUserCardsTests
     public async Task CreateSampleUserCards_Creates21CardsForUser()
     {
         // Arrange
-        var service = new CardService();
+        var service = cardService;
 
         // Act
         var cards = new List<string>();
@@ -37,7 +39,7 @@ public class CardServiceCreateSampleUserCardsTests
         for (var i = 1; i <= 21; i++)
         {
             var cardNumber = $"Card1{i}";
-            var card = await service.GetCardDetails("User1", cardNumber);
+            var card = await service.GetCardDetails("User1", cardNumber, CancellationToken.None);
 
             if (card is not null)
             {
@@ -57,10 +59,10 @@ public class CardServiceCreateSampleUserCardsTests
     string cardNumber)
     {
         // Arrange
-        var service = new CardService();
+        var service = cardService;
 
         // Act
-        var result = await service.GetCardDetails("User1", cardNumber);
+        var result = await service.GetCardDetails("User1", cardNumber, CancellationToken.None);
 
         // Assert
         Assert.Null(result);
